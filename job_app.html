@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Entry App</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+body {
+font-family: 'Inter', sans-serif;
+background-color: #f3f4f6;
+color: #1f2937;
+}
+/* Modal-specific styles */
+.modal {
+display: none;
+position: fixed;
+z-index: 1000;
+left: 0;
+top: 0;
+width: 100%;
+height: 100%;
+overflow: auto;
+background-color: rgba(0,0,0,0.4);
+justify-content: center;
+align-items: center;
+}
+.modal-content {
+background-color: #fefefe;
+margin: auto;
+padding: 24px;
+border-radius: 0.75rem;
+max-width: 90%;
+width: 500px;
+box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+animation: slideIn 0.3s ease-out;
+}
+@keyframes slideIn {
+from { transform: translateY(-50px); opacity: 0; }
+to { transform: translateY(0); opacity: 1; }
+}
+</style>
+</head>
+<body class="p-4 sm:p-8 bg-gray-100 min-h-screen flex items-start justify-center">
+
+<div class="w-full max-w-7xl mx-auto">
+<!-- Main Application Container -->
+<div class="bg-white rounded-xl shadow-lg p-6 sm:p-8">
+<h1 class="text-3xl sm:text-4xl font-extrabold text-center text-indigo-600 mb-6 sm:mb-8">Job Log & Search</h1>
+
+<!-- User ID Display -->
+<div id="userIdDisplay" class="text-xs text-center text-gray-500 mb-4 break-all"></div>
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-4 py-2 rounded-lg shadow-xl hidden transition-opacity duration-300"></div>
+
+<!-- Form & Search Section -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+<!-- Data Entry Form -->
+<div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+<h2 class="text-2xl font-bold text-gray-800 mb-4">Enter New Job Details</h2>
+<form id="jobForm" class="space-y-4">
+<div>
+<label for="companyName" class="block text-sm font-medium text-gray-700">Company Name</label>
+<input type="text" id="companyName" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border" required>
+</div>
+<div id="jobsContainer" class="space-y-4">
+<!-- Job details fields will be added here -->
+</div>
+<button type="button" id="addJobButton" class="w-full flex justify-center py-2 px-4 border border-indigo-600 rounded-md shadow-sm text-sm font-medium text-indigo-600 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200">
+Add Another Job
+</button>
+<div class="mt-4">
+<button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200">
+Save All Entries
+</button>
+</div>
+</form>
+</div>
+
+<!-- Search & Filters -->
+<div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+<h2 class="text-2xl font-bold text-gray-800 mb-4">Search Jobs</h2>
+<div class="relative rounded-md shadow-sm">
+<input type="text" id="searchBar" placeholder="Search by company or job name..." class="block w-full rounded-md border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 p-2 pl-10 border">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+<i class="fas fa-search text-gray-400"></i>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Job Entries Table -->
+<div class="overflow-x-auto shadow-md rounded-lg">
+<table class="min-w-full divide-y divide-gray-200">
+<thead class="bg-gray-200">
+<tr>
+<th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider rounded-tl-lg">Company Name</th>
+<th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Price</th>
+<th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Date</th>
+<th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">OD</th>
+<th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">ID</th>
+<th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Job Name</th>
+<th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Photo</th>
+<th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider rounded-tr-lg">Actions</th>
+</tr>
+</thead>
+<tbody id="jobTableBody" class="bg-white divide-y divide-gray-200">
+<!-- Table rows will be inserted here by JavaScript -->
+</tbody>
+</table>
+<div id="noResults" class="hidden text-center text-gray-500 py-4">No entries found.</div>
+</div>
+
+</div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="modal">
+<div class="modal-content">
+<div class="flex justify-between items-center mb-4">
+<h2 class="text-2xl font-bold text-gray-800">Edit Job Entry</h2>
+<button id="closeModal" class="text-gray-400 hover:text-gray-600 transition-colors duration-200">&times;</button>
+</div>
+<form id="editForm" class="space-y-4">
+<input type="hidden" id="editDocId">
+<div>
+<label for="editCompanyName" class="block text-sm font-medium text-gray-700">Company Name</label>
+<input type="text" id="editCompanyName" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+</div>
+<div>
+<label for="editPrice" class="block text-sm font-medium text-gray-700">Price</label>
+<input type="number" id="editPrice" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+</div>
+<div>
+<label for="editDate" class="block text-sm font-medium text-gray-700">Date</label>
+<input type="date" id="editDate" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+</div>
+<div>
+<label for="editOd" class="block text-sm font-medium text-gray-700">OD</label>
+<input type="text" id="editOd" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+</div>
+<div>
+<label for="editId" class="block text-sm font-medium text-gray-700">ID</label>
+<input type="text" id="editId" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+</div>
+<div>
+<label for="editJobName" class="block text-sm font-medium text-gray-700">Job Name</label>
+<input type="text" id="editJobName" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border">
+</div>
+<div class="mt-4 flex justify-end gap-2">
+<button type="button" id="cancelEdit" class="py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200">
+Cancel
+</button>
+<button type="submit" class="py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200">
+Save Changes
+</button>
+</div>
+</form>
+</div>
+</div>
+
+<!-- Preview Modal (New) -->
+<div id="previewModal" class="modal">
+<div class="modal-content">
+<div class="flex justify-between items-center mb-4">
+<h2 class="text-2xl font-bold text-gray-800" id="previewTitle">Job Details</h2>
+<button id="closePreviewModal" class="text-gray-400 hover:text-gray-600 transition-colors duration-200">&times;</button>
+</div>
+<div class="space-y-4">
+<div id="previewPhotoContainer" class="text-center">
+<img id="previewPhoto" class="mx-auto max-w-full rounded-md shadow-md" src="" alt="Job Photo">
+</div>
+<div>
+<p class="text-sm font-medium text-gray-700">Company Name:</p>
+<p class="mt-1 text-base text-gray-900 font-semibold" id="previewCompanyName"></p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<p class="text-sm font-medium text-gray-700">Price:</p>
+<p class="mt-1 text-base text-gray-900" id="previewPrice"></p>
+</div>
+<div>
+<p class="text-sm font-medium text-gray-700">Date:</p>
+<p class="mt-1 text-base text-gray-900" id="previewDate"></p>
+</div>
+<div>
+<p class="text-sm font-medium text-gray-700">OD:</p>
+<p class="mt-1 text-base text-gray-900" id="previewOd"></p>
+</div>
+<div>
+<p class="text-sm font-medium text-gray-700">ID:</p>
+<p class="mt-1 text-base text-gray-900" id="previewId"></p>
+</div>
+</div>
+<div>
+<p class="text-sm font-medium text-gray-700">Job Name:</p>
+<p class="mt-1 text-base text-gray-900 font-semibold" id="previewJobName"></p>
+</div>
+</div>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, query, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+// --- Firebase Setup ---
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+let db, auth;
+let userId = 'loading...';
+let isAuthReady = false;
+let allJobsData = [];
+
+const setupFirebase = async () => {
+try {
+const app = initializeApp(firebaseConfig);
+db = getFirestore(app);
+auth = getAuth(app);
+console.log("Firebase initialized successfully.");
+
+onAuthStateChanged(auth, async (user) => {
+if (user) {
+userId = user.uid;
+document.getElementById('userIdDisplay').textContent = `User ID: ${userId}`;
+console.log("User authenticated:", userId);
+isAuthReady = true;
+setupRealtimeListener();
+} else {
+try {
+if (initialAuthToken) {
+await signInWithCustomToken(auth, initialAuthToken);
+} else {
+await signInAnonymously(auth);
+}
+} catch (error) {
+console.error("Firebase auth error:", error);
+showToast("Authentication failed. Check your connection.");
+}
+}
+});
+} catch (error) {
+console.error("Failed to initialize Firebase:", error);
+showToast("Failed to connect to the database. Please try again.");
+}
+};
+
+const showToast = (message) => {
+const toast = document.getElementById('toast');
+toast.textContent = message;
+toast.classList.remove('hidden', 'opacity-0');
+toast.classList.add('opacity-100');
+setTimeout(() => {
+toast.classList.remove('opacity-100');
+toast.classList.add('opacity-0');
+toast.classList.add('hidden');
+}, 3000);
+};
+
+const createPlaceholderPhoto = (text) => {
+const encodedText = encodeURIComponent(text);
+return `https://placehold.co/150x150/e0e0e0/555555?text=${encodedText}`;
+};
+
+// Function to create a new job detail section
+const createJobDetailSection = () => {
+const index = document.querySelectorAll('.job-detail-section').length;
+const section = document.createElement('div');
+section.className = 'job-detail-section p-4 border border-gray-200 rounded-md space-y-4 relative';
+section.dataset.index = index;
+section.innerHTML = `
+<div class="absolute top-2 right-2 cursor-pointer text-gray-400 hover:text-red-600" onclick="removeJobSection(this)">
+<i class="fas fa-times"></i>
+</div>
+<h3 class="text-lg font-semibold text-gray-700">Job #${index + 1}</h3>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<div>
+<label for="price-${index}" class="block text-sm font-medium text-gray-700">Price</label>
+<input type="number" id="price-${index}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border" required>
+</div>
+<div>
+<label for="date-${index}" class="block text-sm font-medium text-gray-700">Date</label>
+<input type="date" id="date-${index}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border" required>
+</div>
+<div>
+<label for="od-${index}" class="block text-sm font-medium text-gray-700">OD</label>
+<input type="text" id="od-${index}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+</div>
+<div>
+<label for="id-${index}" class="block text-sm font-medium text-gray-700">ID</label>
+<input type="text" id="id-${index}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+</div>
+<div>
+<label for="jobName-${index}" class="block text-sm font-medium text-gray-700">Job Name</label>
+<input type="text" id="jobName-${index}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border" required>
+</div>
+</div>
+<div>
+<label for="photo-${index}" class="block text-sm font-medium text-gray-700">Upload Photo</label>
+<input type="file" id="photo-${index}" accept="image/*" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+</div>
+`;
+return section;
+};
+
+// --- Data Submission ---
+document.addEventListener('DOMContentLoaded', () => {
+const jobsContainer = document.getElementById('jobsContainer');
+const addJobButton = document.getElementById('addJobButton');
+jobsContainer.appendChild(createJobDetailSection());
+
+addJobButton.addEventListener('click', () => {
+jobsContainer.appendChild(createJobDetailSection());
+});
+
+window.removeJobSection = (button) => {
+const section = button.closest('.job-detail-section');
+section.remove();
+};
+});
+
+document.getElementById('jobForm').addEventListener('submit', async (e) => {
+e.preventDefault();
+if (!isAuthReady) {
+showToast("Please wait, connecting to the database...");
+return;
+}
+
+const companyName = document.getElementById('companyName').value;
+if (!companyName) {
+showToast("Please enter a company name.");
+return;
+}
+
+const jobSections = document.querySelectorAll('.job-detail-section');
+if (jobSections.length === 0) {
+showToast("Please add at least one job entry.");
+return;
+}
+
+const jobsToSave = [];
+for (const section of jobSections) {
+const index = section.dataset.index;
+const price = parseFloat(document.getElementById(`price-${index}`).value);
+const date = document.getElementById(`date-${index}`).value;
+const od = document.getElementById(`od-${index}`).value;
+const id = document.getElementById(`id-${index}`).value;
+const jobName = document.getElementById(`jobName-${index}`).value;
+const photoFile = document.getElementById(`photo-${index}`).files[0];
+
+if (!price || !date || !jobName) {
+showToast("Please fill in all required fields (Price, Date, Job Name) for all jobs.");
+return;
+}
+
+let photoUrl = '';
+if (photoFile) {
+photoUrl = createPlaceholderPhoto('Photo_for_' + jobName);
+}
+
+jobsToSave.push({
+companyName: companyName,
+price: price,
+date: date,
+od: od,
+id: id,
+jobName: jobName,
+photoUrl: photoUrl,
+timestamp: new Date().toISOString(),
+userId: userId
+});
+}
+
+try {
+const collectionPath = `/artifacts/${appId}/public/data/job_entries`;
+for (const jobData of jobsToSave) {
+await addDoc(collection(db, collectionPath), jobData);
+}
+showToast(`Saved ${jobsToSave.length} job entries successfully!`);
+document.getElementById('jobForm').reset();
+jobsContainer.innerHTML = '';
+jobsContainer.appendChild(createJobDetailSection());
+} catch (error) {
+console.error("Error adding documents:", error);
+showToast("Failed to save entries. Check the console for details.");
+}
+});
+
+// --- Real-time Data Display & Search ---
+const setupRealtimeListener = () => {
+const jobTableBody = document.getElementById('jobTableBody');
+const searchBar = document.getElementById('searchBar');
+const noResults = document.getElementById('noResults');
+const collectionPath = `/artifacts/${appId}/public/data/job_entries`;
+const q = query(collection(db, collectionPath));
+
+// Function to filter and render the table based on the search term
+const filterAndRenderTable = () => {
+const searchTerm = searchBar.value.toLowerCase();
+const filteredJobs = allJobsData.filter(job =>
+job.companyName.toLowerCase().includes(searchTerm) ||
+job.jobName.toLowerCase().includes(searchTerm)
+);
+renderTable(filteredJobs);
+};
+
+// This is the primary real-time listener. It updates the master data array.
+onSnapshot(q, (querySnapshot) => {
+allJobsData = [];
+querySnapshot.forEach((doc) => {
+const data = doc.data();
+allJobsData.push({ id: doc.id, ...data });
+});
+
+// Sort the data by timestamp in descending order
+allJobsData.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+// After getting the latest data, immediately filter and render the table
+filterAndRenderTable();
+}, (error) => {
+console.error("Error listening to collection:", error);
+showToast("Failed to get real-time updates.");
+});
+
+// This event listener handles user input for real-time search
+searchBar.addEventListener('input', filterAndRenderTable);
+
+// Function to render the table rows with action buttons
+const renderTable = (jobsToRender) => {
+jobTableBody.innerHTML = '';
+if (jobsToRender.length === 0) {
+noResults.classList.remove('hidden');
+} else {
+noResults.classList.add('hidden');
+jobsToRender.forEach(job => {
+const row = document.createElement('tr');
+row.className = 'hover:bg-gray-50 transition-colors duration-150';
+
+const photoHtml = job.photoUrl
+? `<img src="${job.photoUrl}" alt="Job Photo" class="h-16 w-16 object-cover rounded-md shadow-sm">`
+: 'N/A';
+
+row.innerHTML = `
+<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${job.companyName}</td>
+<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">$${job.price.toFixed(2)}</td>
+<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${job.date}</td>
+<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${job.od || 'N/A'}</td>
+<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${job.id || 'N/A'}</td>
+<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${job.jobName}</td>
+<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${photoHtml}</td>
+<td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+<button onclick="openPreviewModal('${job.id}')" class="text-gray-600 hover:text-gray-900 mr-2">Preview</button>
+<button onclick="openEditModal('${job.id}')" class="text-indigo-600 hover:text-indigo-900 mr-2">Edit</button>
+<button onclick="deleteJob('${job.id}')" class="text-red-600 hover:text-red-900">Delete</button>
+</td>
+`;
+jobTableBody.appendChild(row);
+});
+}
+};
+};
+
+// --- Modal Functionality ---
+const editModal = document.getElementById('editModal');
+const closeModalButton = document.getElementById('closeModal');
+const cancelEditButton = document.getElementById('cancelEdit');
+const editForm = document.getElementById('editForm');
+let currentEditingDocId = null;
+
+// Populate and show the edit modal
+window.openEditModal = (docId) => {
+const jobToEdit = allJobsData.find(job => job.id === docId);
+if (!jobToEdit) {
+showToast("Entry not found.");
+return;
+}
+currentEditingDocId = docId;
+
+document.getElementById('editCompanyName').value = jobToEdit.companyName;
+document.getElementById('editPrice').value = jobToEdit.price;
+document.getElementById('editDate').value = jobToEdit.date;
+document.getElementById('editOd').value = jobToEdit.od;
+document.getElementById('editId').value = jobToEdit.id;
+document.getElementById('editJobName').value = jobToEdit.jobName;
+
+editModal.style.display = 'flex';
+};
+
+// Hide the modal
+const hideModal = () => {
+editModal.style.display = 'none';
+};
+
+closeModalButton.addEventListener('click', hideModal);
+cancelEditButton.addEventListener('click', hideModal);
+
+// Update the job entry in Firestore
+editForm.addEventListener('submit', async (e) => {
+e.preventDefault();
+if (!currentEditingDocId) return;
+
+const updatedData = {
+companyName: document.getElementById('editCompanyName').value,
+price: parseFloat(document.getElementById('editPrice').value),
+date: document.getElementById('editDate').value,
+od: document.getElementById('editOd').value,
+id: document.getElementById('editId').value,
+jobName: document.getElementById('editJobName').value
+};
+
+try {
+const docRef = doc(db, `/artifacts/${appId}/public/data/job_entries`, currentEditingDocId);
+await updateDoc(docRef, updatedData);
+showToast("Job updated successfully!");
+hideModal();
+} catch (error) {
+console.error("Error updating document:", error);
+showToast("Failed to update entry.");
+}
+});
+
+// Delete a job entry from Firestore
+window.deleteJob = async (docId) => {
+// Using a simple confirmation here as a visual UI is not built.
+const userConfirmed = confirm("Are you sure you want to delete this job entry?");
+if (!userConfirmed) return;
+
+try {
+const docRef = doc(db, `/artifacts/${appId}/public/data/job_entries`, docId);
+await deleteDoc(docRef);
+showToast("Job entry deleted successfully!");
+} catch (error) {
+console.error("Error deleting document:", error);
+showToast("Failed to delete entry.");
+}
+};
+
+// --- New Preview Modal Functions ---
+const previewModal = document.getElementById('previewModal');
+const closePreviewModalButton = document.getElementById('closePreviewModal');
+
+window.openPreviewModal = (docId) => {
+const jobToPreview = allJobsData.find(job => job.id === docId);
+if (!jobToPreview) {
+showToast("Entry not found.");
+return;
+}
+
+document.getElementById('previewCompanyName').textContent = jobToPreview.companyName;
+document.getElementById('previewPrice').textContent = `$${jobToPreview.price.toFixed(2)}`;
+document.getElementById('previewDate').textContent = jobToPreview.date;
+document.getElementById('previewOd').textContent = jobToPreview.od || 'N/A';
+document.getElementById('previewId').textContent = jobToPreview.id || 'N/A';
+document.getElementById('previewJobName').textContent = jobToPreview.jobName;
+
+const previewPhoto = document.getElementById('previewPhoto');
+const previewPhotoContainer = document.getElementById('previewPhotoContainer');
+if (jobToPreview.photoUrl) {
+previewPhoto.src = jobToPreview.photoUrl;
+previewPhotoContainer.classList.remove('hidden');
+} else {
+previewPhotoContainer.classList.add('hidden');
+}
+
+previewModal.style.display = 'flex';
+};
+
+closePreviewModalButton.addEventListener('click', () => {
+previewModal.style.display = 'none';
+});
+
+window.onload = setupFirebase;
+</script>
+</body>
+</html>
